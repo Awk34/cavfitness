@@ -60,7 +60,30 @@ MONDAY • NOV 9`,
 
 const EXPECTED_NOV_WEEK = new Week(
     Month.November, 9,
-    Month.November, 15);
+    Month.November, 15,
+    2026);
+
+const DEC_JAN_TEST_CASES = [
+    "DEC 28, 2026 – JAN 3, 2027",
+    "Dec 28, 2026 - Jan 3, 2027",
+    "Dec. 28th, 2026 — Jan. 3rd, 2027",
+    "DEC 28 2026 – JAN 3 2027",
+    "DEC 28 – JAN 3, 2027",
+    "12/28/2026 - 1/3/2027",
+    "12/28/26 - 01/03/27",
+    `THE CAV — WEEKLY MISSION
+YOUR WEEK. YOUR MISSION.
+DEC 28, 2026 – JAN 3, 2027
+“TRAIN FOR LIFE” Philosophy | Lift & Move Method
+MONDAY — DEC 28
+Pull Strength & Endurance
+FOCUS: BACK, BICEPS, CARDIOVASCULAR ENDURANCE`,
+];
+
+const EXPECTED_DEC_JAN_WEEK = new Week(
+    Month.December, 28,
+    Month.January, 3,
+    2026);
 
 describe('dates', () => {
     test.each(JULY_TEST_CASES)(
@@ -79,6 +102,12 @@ describe('dates', () => {
         'should parse Nov week text %s',
         (weekText) => {
             expect(weekTextToWeek(weekText)).toEqual(EXPECTED_NOV_WEEK);
+        });
+
+    test.each(DEC_JAN_TEST_CASES)(
+        'should parse Dec/Jan cross-year week text %s',
+        (weekText) => {
+            expect(weekTextToWeek(weekText)).toEqual(EXPECTED_DEC_JAN_WEEK);
         });
 });
 

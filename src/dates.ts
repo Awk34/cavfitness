@@ -1,29 +1,57 @@
 const DASHES = '[-–—―֊־~−]';
 const MONTH_NAMES = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const weekTextNumericRegexp = new RegExp(`(\\d{1,2})\\/(\\d{1,2})\\s*${DASHES}\\s*(\\d{1,2})\\/(\\d{1,2})`);
-const weekTextTwoMonthsRegexp = new RegExp(`(${MONTH_NAMES})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s*${DASHES}\\s*(${MONTH_NAMES})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?`, 'i');
-const weekTextOneMonthRegexp = new RegExp(`(${MONTH_NAMES})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s*${DASHES}\\s*(\\d{1,2})(?:st|nd|rd|th)?`, 'i');
+const OPTIONAL_YEAR = '(?:(?:,[ \\t]*|[ \\t]+)(\\d{4}))?';
+const weekTextNumericRegexp = new RegExp(`(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?\\s*${DASHES}\\s*(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?`);
+const weekTextTwoMonthsRegexp = new RegExp(`(${MONTH_NAMES})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?${OPTIONAL_YEAR}\\s*${DASHES}\\s*(${MONTH_NAMES})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?${OPTIONAL_YEAR}`, 'i');
+const weekTextOneMonthRegexp = new RegExp(`(${MONTH_NAMES})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s*${DASHES}\\s*(\\d{1,2})(?:st|nd|rd|th)?${OPTIONAL_YEAR}`, 'i');
+
+function parseYear(rawYear: string | undefined): number | undefined {
+    if (!rawYear) {
+        return undefined;
+    }
+    const year = parseInt(rawYear, 10);
+    return year < 100 ? 2000 + year : year;
+}
+
+function resolveStartYear(
+    startMonth: Month,
+    endMonth: Month,
+    rawStartYear: string | undefined,
+    rawEndYear: string | undefined,
+): number | undefined {
+    const startYear = parseYear(rawStartYear);
+    if (startYear !== undefined) {
+        return startYear;
+    }
+    const endYear = parseYear(rawEndYear);
+    if (endYear !== undefined) {
+        return startMonth > endMonth ? endYear - 1 : endYear;
+    }
+    return undefined;
+}
 
 export function weekTextToWeek(weekText: string): Week {
     const numericMatch = weekTextNumericRegexp.exec(weekText);
     if (numericMatch) {
         const startMonth: Month = parseInt(numericMatch[1], 10) as Month;
         const startDay = parseInt(numericMatch[2], 10);
-        const endMonth: Month = parseInt(numericMatch[3], 10) as Month;
-        const endDay = parseInt(numericMatch[4], 10);
+        const endMonth: Month = parseInt(numericMatch[4], 10) as Month;
+        const endDay = parseInt(numericMatch[5], 10);
+        const startYear = resolveStartYear(startMonth, endMonth, numericMatch[3], numericMatch[6]);
 
-        return new Week(startMonth, startDay, endMonth, endDay);
+        return new Week(startMonth, startDay, endMonth, endDay, startYear);
     }
 
     const twoMonthsMatch = weekTextTwoMonthsRegexp.exec(weekText);
     if (twoMonthsMatch) {
         const startMonth = monthEnumMap.get(twoMonthsMatch[1].toLowerCase());
         const startDay = parseInt(twoMonthsMatch[2], 10);
-        const endMonth = monthEnumMap.get(twoMonthsMatch[3].toLowerCase());
-        const endDay = parseInt(twoMonthsMatch[4], 10);
+        const endMonth = monthEnumMap.get(twoMonthsMatch[4].toLowerCase());
+        const endDay = parseInt(twoMonthsMatch[5], 10);
 
         if (startMonth && endMonth) {
-            return new Week(startMonth, startDay, endMonth, endDay);
+            const startYear = resolveStartYear(startMonth, endMonth, twoMonthsMatch[3], twoMonthsMatch[6]);
+            return new Week(startMonth, startDay, endMonth, endDay, startYear);
         }
     }
 
@@ -35,7 +63,8 @@ export function weekTextToWeek(weekText: string): Week {
         const endDay = parseInt(oneMonthMatch[3], 10);
 
         if (startMonth && endMonth) {
-            return new Week(startMonth, startDay, endMonth, endDay);
+            const startYear = resolveStartYear(startMonth, endMonth, undefined, oneMonthMatch[4]);
+            return new Week(startMonth, startDay, endMonth, endDay, startYear);
         }
     }
 
@@ -47,12 +76,16 @@ export class Week {
     private readonly startDay: number;
     private readonly endMonth: Month;
     private readonly endDay: number;
+    private readonly startYear?: number;
 
-    constructor(startMonth: Month, startDay: number, endMonth: Month, endDay: number) {
+    constructor(startMonth: Month, startDay: number, endMonth: Month, endDay: number, startYear?: number) {
         this.startMonth = startMonth;
         this.startDay = startDay;
         this.endMonth = endMonth;
         this.endDay = endDay;
+        if (startYear !== undefined) {
+            this.startYear = startYear;
+        }
     }
 
     static getDateText(month: Month, day: number): string {
@@ -67,6 +100,10 @@ export class Week {
 
     getEndDateString(): string {
         return Week.getDateText(this.endMonth, this.endDay);
+    }
+
+    getStartYear(): number | undefined {
+        return this.startYear;
     }
 }
 

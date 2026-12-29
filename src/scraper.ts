@@ -181,8 +181,8 @@ export async function extractMissionDetails(
       { cause: error },
     );
   }
-  const currentYear = new Date().getFullYear();
-  const missionMondayFullDate = `${week.getStartDateString()}/${currentYear}`;
+  const startYear = week.getStartYear() ?? new Date().getFullYear();
+  const missionMondayFullDate = `${week.getStartDateString()}/${startYear}`;
   console.log(`Mission's full start date: ${missionMondayFullDate}`);
 
   await ensureDirForFile(imageOutputPath);
